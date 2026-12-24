@@ -2996,6 +2996,29 @@ int bt_le_set_chan_map(uint8_t chan_map[5]);
 int bt_le_set_rpa_timeout(uint16_t new_rpa_timeout);
 
 /**
+ * @brief Get the local Resolvable Private Address (RPA) programmed in the controller.
+ *
+ * Returns the current device-wide LE random address programmed in the controller
+ * (via LE Set Random Address, used for scanning, initiating, and PAwR sync
+ * connection acceptance) without rotating an active RPA or generating SC OOB data.
+ * If no valid RPA has been programmed yet (for example, when only extended
+ * advertising sets have been used), an initial RPA is generated and programmed
+ * for @ref BT_ID_DEFAULT.
+ *
+ * @kconfig_dep{CONFIG_BT_PRIVACY}.
+ *
+ * @param[out] addr Buffer to store the active LE random address.
+ *
+ * @retval 0        Success.
+ * @retval -EINVAL  @p addr is NULL or the controller random address cannot be
+ *                  updated while an incompatible legacy advertising or
+ *                  connection procedure is active.
+ * @retval -EAGAIN  Bluetooth is not ready.
+ * @retval -ENOTSUP Controller does not support LE.
+ */
+int bt_le_get_local_rpa(bt_addr_le_t *addr);
+
+/**
  * @brief Helper for parsing advertising (or EIR or OOB) data.
  *
  * A helper for parsing the basic AD Types used for Extended Inquiry

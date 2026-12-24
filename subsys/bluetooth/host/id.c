@@ -2443,6 +2443,65 @@ int bt_br_oob_get_local(struct bt_br_oob *oob)
 }
 #endif /* CONFIG_BT_CLASSIC */
 
+#if defined(CONFIG_BT_PRIVACY)
+int bt_le_get_local_rpa(bt_addr_le_t *addr)
+{
+	int err;
+
+	if (addr == NULL) {
+		return -EINVAL;
+	}
+
+	if (!atomic_test_bit(bt_dev.flags, BT_DEV_READY)) {
+		return -EAGAIN;
+	}
+
+	if (!bt_dev_le_supported()) {
+		return -ENOTSUP;
+	}
+
+	if (!atomic_test_bit(bt_dev.flags, BT_DEV_RPA_VALID)) {
+		struct bt_le_ext_adv *adv = NULL;
+
+		if (IS_ENABLED(CONFIG_BT_CENTRAL) &&
+		    atomic_test_bit(bt_dev.flags, BT_DEV_INITIATING)) {
+			struct bt_conn *conn;
+
+			conn = bt_conn_lookup_state_le(BT_ID_DEFAULT, NULL,
+						       BT_CONN_SCAN_BEFORE_INITIATING);
+			if (conn) {
+				bt_conn_unref(conn);
+				return -EINVAL;
+			}
+		}
+
+		if (IS_ENABLED(CONFIG_BT_BROADCASTER)) {
+			adv = bt_le_adv_lookup_legacy();
+		}
+
+		if (adv &&
+		    atomic_test_bit(adv->flags, BT_ADV_ENABLED) &&
+		    atomic_test_bit(adv->flags, BT_ADV_USE_IDENTITY) &&
+		    (bt_dev.id_addr[BT_ID_DEFAULT].type == BT_ADDR_LE_RANDOM)) {
+			return -EINVAL;
+		}
+
+		if (is_legacy_adv_using_nrpa()) {
+			return -EINVAL;
+		}
+
+		err = bt_id_set_private_addr(BT_ID_DEFAULT);
+		if (err) {
+			return err;
+		}
+	}
+
+	bt_addr_le_copy_addr(addr, &bt_dev.random_addr, BT_ADDR_LE_RANDOM);
+
+	return 0;
+}
+#endif /* CONFIG_BT_PRIVACY */
+
 int bt_le_oob_get_local(uint8_t id, struct bt_le_oob *oob)
 {
 	struct bt_le_ext_adv *adv = NULL;
